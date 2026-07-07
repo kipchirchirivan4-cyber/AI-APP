@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Ivan AI App</title>
+<meta name="theme-color" content="#0B0F14" />
+<meta name="description" content="Ask anything or upload a photo — Ivan AI App answers questions, solves math, and reads images." />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icon-192.png" type="image/png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <img src="logo.jpg" alt="Ivan AI App" class="logo" />
+    <span class="app-name">Ivan <span class="accent">AI App</span></span>
+  </div>
+  <button id="settings-btn" class="icon-btn" title="Settings" aria-label="Settings">⚙</button>
+</header>
+
+<div id="settings-panel" class="settings-panel hidden">
+  <label for="api-key-input">Anthropic API key</label>
+  <input id="api-key-input" type="password" placeholder="sk-ant-…" autocomplete="off" />
+  <p class="settings-note">
+    Stored only in this browser (localStorage), sent only to api.anthropic.com.
+    Get a key at <span class="mono">console.anthropic.com</span>.
+  </p>
+  <button id="save-key-btn" class="save-btn">Save</button>
+</div>
+
+<main class="chat-wrap">
+  <div id="chat" class="chat" aria-live="polite">
+    <div class="msg bot">
+      <div class="bubble">
+        Hi, I'm Ivan AI App. Ask me anything, or upload a photo — a math problem,
+        a question written down, a diagram, or just something you want described —
+        and I'll take a look. First, add your API key using the ⚙ button above.
+      </div>
+    </div>
+  </div>
+
+  <div id="preview-row" class="preview-row hidden">
+    <img id="preview-img" alt="Selected photo preview" />
+    <button id="remove-preview" type="button" aria-label="Remove photo">✕</button>
+  </div>
+
+  <form id="composer" class="composer">
+    <label for="photo-input" class="icon-btn" title="Attach a photo">
+      📷
+      <input id="photo-input" type="file" accept="image/*" capture="environment" hidden />
+    </label>
+    <input id="text-input" type="text" placeholder="Ask a question, or add a note about your photo…" autocomplete="off" />
+    <button id="send-btn" type="submit" class="send-btn">Send</button>
+  </form>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

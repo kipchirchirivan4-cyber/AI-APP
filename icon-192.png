@@ -1,0 +1,186 @@
+var chatEl = document.getElementById("chat");
+var composer = document.getElementById("composer");
+var textInput = document.getElementById("text-input");
+var photoInput = document.getElementById("photo-input");
+var sendBtn = document.getElementById("send-btn");
+var previewRow = document.getElementById("preview-row");
+var previewImg = document.getElementById("preview-img");
+var removePreviewBtn = document.getElementById("remove-preview");
+var settingsBtn = document.getElementById("settings-btn");
+var settingsPanel = document.getElementById("settings-panel");
+var apiKeyInput = document.getElementById("api-key-input");
+var saveKeyBtn = document.getElementById("save-key-btn");
+
+var STORAGE_KEY = "ivan_ai_app_api_key";
+var selectedImage = null; // { mediaType, data, previewUrl }
+var history = []; // text-only running history sent with each request
+
+function getApiKey() {
+  return localStorage.getItem(STORAGE_KEY) || "";
+}
+
+apiKeyInput.value = getApiKey();
+
+settingsBtn.addEventListener("click", function () {
+  settingsPanel.classList.toggle("hidden");
+});
+
+saveKeyBtn.addEventListener("click", function () {
+  var key = apiKeyInput.value.trim();
+  if (key) {
+    localStorage.setItem(STORAGE_KEY, key);
+    settingsPanel.classList.add("hidden");
+  }
+});
+
+function scrollToBottom() {
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function addMessage(role, text, imageUrl, extraClass) {
+  var wrap = document.createElement("div");
+  wrap.className = "msg " + role + (extraClass ? " " + extraClass : "");
+
+  var bubble = document.createElement("div");
+  bubble.className = "bubble";
+
+  if (imageUrl) {
+    var img = document.createElement("img");
+    img.src = imageUrl;
+    img.className = "msg-image";
+    img.alt = "Uploaded photo";
+    bubble.appendChild(img);
+  }
+
+  if (text) {
+    var textNode = document.createElement("div");
+    textNode.textContent = text;
+    bubble.appendChild(textNode);
+  }
+
+  wrap.appendChild(bubble);
+  chatEl.appendChild(wrap);
+  scrollToBottom();
+  return wrap;
+}
+
+function fileToBase64(file) {
+  return new Promise(function (resolve, reject) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var result = reader.result;
+      var commaIndex = result.indexOf(",");
+      resolve(result.slice(commaIndex + 1));
+    };
+    reader.onerror = function () { reject(new Error("Could not read file")); };
+    reader.readAsDataURL(file);
+  });
+}
+
+photoInput.addEventListener("change", function () {
+  var file = photoInput.files && photoInput.files[0];
+  if (!file) return;
+
+  var url = URL.createObjectURL(file);
+  fileToBase64(file).then(function (base64) {
+    selectedImage = { mediaType: file.type || "image/jpeg", data: base64, previewUrl: url };
+    previewImg.src = url;
+    previewRow.classList.remove("hidden");
+  }).catch(function () {
+    selectedImage = null;
+  });
+});
+
+removePreviewBtn.addEventListener("click", function () {
+  selectedImage = null;
+  photoInput.value = "";
+  previewRow.classList.add("hidden");
+});
+
+composer.addEventListener("submit", function (e) {
+  e.preventDefault();
+
+  var key = getApiKey();
+  if (!key) {
+    settingsPanel.classList.remove("hidden");
+    addMessage("bot", "Add your Anthropic API key above first, then send your question again.", null, "error");
+    return;
+  }
+
+  var text = textInput.value.trim();
+  if (!text && !selectedImage) return;
+
+  var imageForRequest = selectedImage;
+  var imageUrlForDisplay = selectedImage ? selectedImage.previewUrl : null;
+
+  addMessage("user", text, imageUrlForDisplay);
+
+  textInput.value = "";
+  selectedImage = null;
+  photoInput.value = "";
+  previewRow.classList.add("hidden");
+  sendBtn.disabled = true;
+
+  var thinkingMsg = addMessage("bot", "thinking…", null, "thinking");
+
+  var content = [];
+  if (imageForRequest) {
+    content.push({
+      type: "image",
+      source: { type: "base64", media_type: imageForRequest.mediaType, data: imageForRequest.data },
+    });
+  }
+  content.push({
+    type: "text",
+    text: text.length > 0
+      ? text
+      : "Analyze this photo. If it contains a question (math, text, or otherwise), answer it. Otherwise, describe what's in it clearly.",
+  });
+
+  var messages = history.concat([{ role: "user", content: content }]);
+
+  fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true",
+    },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 1500,
+      messages: messages,
+    }),
+  })
+    .then(function (res) {
+      return res.json().then(function (data) { return { ok: res.ok, data: data }; });
+    })
+    .then(function (result) {
+      thinkingMsg.remove();
+      if (!result.ok) {
+        var errMsg = (result.data && result.data.error && result.data.error.message) || "Request failed.";
+        addMessage("bot", errMsg, null, "error");
+        return;
+      }
+      var blocks = result.data.content || [];
+      var replyText = blocks.map(function (b) { return b.text || ""; }).join("\n");
+      addMessage("bot", replyText);
+      history.push({ role: "user", content: text || "(photo)" });
+      history.push({ role: "assistant", content: replyText });
+      if (history.length > 20) history = history.slice(-20);
+    })
+    .catch(function () {
+      thinkingMsg.remove();
+      addMessage("bot", "Could not reach Claude. Check your connection and API key.", null, "error");
+    })
+    .finally(function () {
+      sendBtn.disabled = false;
+    });
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("/sw.js").catch(function () {});
+  });
+}

@@ -1,0 +1,47 @@
+# Ivan AI App — static version
+
+No server, no `npm install`, no build step. Just HTML, CSS, and JavaScript
+files that call Claude's API directly from the browser.
+
+## How to use it
+
+1. Get an API key at console.anthropic.com (API Keys section).
+2. Open the site, tap the ⚙ icon, paste the key in, and hit Save.
+3. Ask questions or attach a photo (camera icon) and send.
+
+The key is saved only in that browser's local storage. It's sent straight to
+`api.anthropic.com` on every request — nowhere else.
+
+## Hosting it (any of these work, all free tiers available)
+
+- **GitHub Pages** — push this folder to a repo, enable Pages in settings.
+- **Netlify** — drag and drop this folder onto app.netlify.com/drop.
+- **Vercel** — `vercel` CLI or drag-and-drop on their dashboard.
+- **Cloudflare Pages** — same idea, connect a repo or upload directly.
+
+All of these give you a real HTTPS URL, which is required for installing it
+as a PWA and for the service worker (offline shell caching) to work.
+
+## Files
+
+- `index.html` — page structure, including the settings panel for the key
+- `styles.css` — all styling
+- `app.js` — chat logic, photo handling, and the direct call to Claude's API
+- `manifest.json` / `sw.js` — makes it installable and gives it an offline shell
+- `logo.jpg`, `icon-192.png`, `icon-512.png` — your logo, used as favicon and app icon
+
+## The one real tradeoff of "static"
+
+Because there's no backend, the API key has to live in the browser to make
+requests. Anyone who opens developer tools on that browser could read it out
+of local storage. That's a non-issue if it's your own key for your own use.
+If you ever want to hand this app to other people without giving them your
+key, you'd need to bring back a small backend (a few lines of server code)
+just to hold the key safely — everything else about the app stays the same.
+
+## Browser compatibility
+
+Chrome, Edge, Firefox, Safari, and desktop Opera all support this fully,
+including "Add to Home Screen." Opera Mini can't run PWAs at all — it's a
+proxy browser that renders pages on Opera's servers, so it doesn't support
+file uploads or service workers in any web app, not just this one.
